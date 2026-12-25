@@ -37,14 +37,17 @@ class Explainer:
         by_feature = pd.DataFrame(effects, index=rows.index, columns=rows.columns)
         return by_feature, by_feature.T.groupby(self.groups).sum().T
 
-    def top_reasons(self, row, n=3):
-        """The n groups that moved this wallet's score the most, up or down."""
-        by_feature, by_group = self.group_effects(row)
-        by_feature, by_group = by_feature.iloc[0], by_group.iloc[0]
+    def top_reasons(self, rows, n=3):
+        """For each wallet, the n groups that moved its score the most, up or down."""
+        by_feature, by_group = self.group_effects(rows)  # one SHAP call for all rows
+        return [self._reasons_for_one(rows.iloc[i], by_feature.iloc[i], by_group.iloc[i], n)
+                for i in range(len(rows))]
+
+    def _reasons_for_one(self, row, by_feature, by_group, n):
         total = by_group.abs().sum()
         reasons = []
         for name in by_group.abs().nlargest(n).index:
-            members = [c for c, g in zip(row.columns, self.groups) if g == name]
+            members = [c for c, g in zip(row.index, self.groups) if g == name]
             effect = by_group[name]
             # The member that pushed hardest in the same direction as its group
             main = (by_feature[members] * (1 if effect > 0 else -1)).idxmax()
@@ -53,6 +56,6 @@ class Explainer:
                 "effect": "raises the score" if effect > 0 else "lowers the score",
                 "share_of_explanation": round(float(abs(effect) / total), 2) if total else 0.0,
                 "main_feature": main,
-                "value": float(row[main].iloc[0]),
+                "value": float(row[main]),
             })
         return reasons

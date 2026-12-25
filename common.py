@@ -11,6 +11,9 @@ WALLETS_FILE = ROOT / "models" / "wallets.parquet"
 ADDRESS, TIME, LABEL = "address", "Time step", "class"
 ILLICIT, LICIT, UNKNOWN = 1, 2, 3
 
+# The only place that says what a valid ID looks like: 1-64 letters, digits or _
+ID_PATTERN = r"^[A-Za-z0-9_]{1,64}$"
+
 LAST_FIT_STEP = 28    # steps 1-28: train the candidate models
 LAST_TRAIN_STEP = 34  # steps 29-34: validation. Steps 35-49: final test only
 

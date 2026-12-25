@@ -1,6 +1,8 @@
-# Suspicious Wallet Detector
+# WalletWatch Risk Scoring
 
-Gives a Bitcoin wallet a risk score, using the Elliptic++ dataset.
+Gives a wallet a risk score and the top 3 reasons for it, through a FastAPI service
+that runs on CPU. The aim is a general scorer for wallets, accounts and transactions.
+So far it has one data source: Elliptic++, a Bitcoin wallet dataset.
 
 ## Setup
 
@@ -26,6 +28,35 @@ Open http://127.0.0.1:8000/docs and try an address from the dataset.
 
 To test the setup without the real data, run `python make_fake_data.py` first. It
 only works when `data/` has no `wallets_features.csv`. Fake results mean nothing.
+
+## API
+
+| Route | What it does |
+|---|---|
+| `GET /health` | Status, number of wallets loaded, and whether the model was trained on fake data |
+| `GET /score/{address}` | Score and top 3 reasons for one wallet |
+| `POST /score/batch` | The same for 1 to 100 wallets, using one model call and one SHAP call |
+
+Batch request body:
+
+    {"addresses": ["wallet_a", "wallet_b", "wallet_a"]}
+
+- A valid ID is 1-64 letters, digits or underscores (`ID_PATTERN` in `common.py`).
+  Anything else gets a 422. In a batch, one invalid ID rejects the whole request.
+- A valid ID that isn't in the dataset gets a 404. In a batch it is listed in
+  `not_found` instead, and the other wallets are still scored.
+- **Duplicates are returned once, in the order they first appeared.** The example above
+  returns `wallet_a`, then `wallet_b`. Repeats still count towards the limit of 100.
+- Every result includes `seen_in_training`. If it is true, the model has already seen
+  that wallet's label, so its score looks better than it should.
+
+## Tests
+
+    pip install -r requirements-dev.txt
+    python -m pytest -v
+
+The tests train a tiny fake model in a temporary folder. They don't need the dataset
+and don't touch `data/` or `models/`.
 
 ## How the data is split
 
